@@ -29,6 +29,14 @@ class WebcamService : Service(), ConnectChecker {
     private var stream: RtspServerStream? = null
     var statusListener: StatusListener? = null
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_START_STREAM -> if (!isRunning) startStream()
+            ACTION_STOP_STREAM -> if (isRunning) stopStream()
+        }
+        return START_NOT_STICKY
+    }
+
     inner class LocalBinder : Binder() {
         val service: WebcamService get() = this@WebcamService
     }
@@ -46,6 +54,20 @@ class WebcamService : Service(), ConnectChecker {
     }
 
     val isStreaming: Boolean get() = stream?.isStreaming == true
+
+    fun startStream() {
+        val s = stream ?: return
+        startForegroundCompat()
+        isRunning = true
+        s.startStream()
+    }
+
+    fun stopStream() {
+        stream?.stopStream()
+        isRunning = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        updateStatus("Stopped")
+    }
 
     fun rtspUrls(): List<String> {
         val urls = localIps().map { "rtsp://$it:$PORT/" }
@@ -75,20 +97,9 @@ class WebcamService : Service(), ConnectChecker {
         if (source is Camera2Source) source.switchCamera()
     }
 
-    fun startStream() {
-        val s = stream ?: return
-        startForegroundCompat()
-        s.startStream()
-    }
-
-    fun stopStream() {
-        stream?.stopStream()
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        updateStatus("Stopped")
-    }
-
     override fun onDestroy() {
         super.onDestroy()
+        isRunning = false
         stream?.let {
             if (it.isStreaming) it.stopStream()
             it.release()
@@ -176,6 +187,13 @@ class WebcamService : Service(), ConnectChecker {
 
     companion object {
         const val PORT = 8554
+        const val ACTION_START_STREAM = "com.lucavish46.webcam.START_STREAM"
+        const val ACTION_STOP_STREAM = "com.lucavish46.webcam.STOP_STREAM"
+
+        @Volatile
+        var isRunning = false
+            private set
+
         private const val CHANNEL_ID = "webcam"
         private const val NOTIFICATION_ID = 1
         private const val VIDEO_WIDTH = 1280

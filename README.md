@@ -31,6 +31,14 @@ Or open the project in Android Studio and press Run.
 On first launch the app asks for camera and microphone permission — grant both.
 The screen shows a live preview and the RTSP URL(s) it serves.
 
+### Easy launch
+
+- **Auto-start**: opening the app starts the webcam right away — tap the app icon and
+  you're live (after granting permissions once).
+- **Quick Settings tile**: pull down the notification shade, edit your tiles and add
+  **Webcam**. Then one tap from any screen starts or stops the stream, no need to
+  open the app at all.
+
 ## Use over Wi-Fi (no cable)
 
 1. Put the phone and the PC on the same Wi-Fi network.

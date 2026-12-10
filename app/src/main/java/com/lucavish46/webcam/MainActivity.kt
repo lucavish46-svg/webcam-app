@@ -27,6 +27,7 @@ class MainActivity : AppCompatActivity(), WebcamService.StatusListener {
 
     private var service: WebcamService? = null
     private var bound = false
+    private var shouldAutoStart = false
 
     private val requiredPermissions: Array<String>
         get() = buildList {
@@ -54,6 +55,10 @@ class MainActivity : AppCompatActivity(), WebcamService.StatusListener {
             local.statusListener = this@MainActivity
             bound = true
             if (surfaceView.holder.surface != null) local.startPreview(surfaceView)
+            if (shouldAutoStart && !local.isStreaming && hasPermissions()) {
+                shouldAutoStart = false
+                local.startStream()
+            }
             updateUi()
         }
 
@@ -65,6 +70,7 @@ class MainActivity : AppCompatActivity(), WebcamService.StatusListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        shouldAutoStart = savedInstanceState == null
         setContentView(R.layout.activity_main)
 
         surfaceView = findViewById(R.id.surfaceView)
