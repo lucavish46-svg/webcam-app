@@ -128,15 +128,15 @@ class WebcamService : Service(), ConnectChecker {
 
     private fun applyRotation(rotation: Int) {
         val gl = stream?.getGlInterface() ?: return
-        gl.setCameraOrientation(if (rotation == 0) 270 else rotation - 90)
+        gl.setCameraOrientation(rotation)
         gl.setIsPortrait(rotation == 0 || rotation == 180)
     }
 
     private fun currentDisplayRotation(): Int =
         when (getSystemService(WindowManager::class.java).defaultDisplay.rotation) {
-            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_90 -> 270
             Surface.ROTATION_180 -> 180
-            Surface.ROTATION_270 -> 270
+            Surface.ROTATION_270 -> 90
             else -> 0
         }
 
