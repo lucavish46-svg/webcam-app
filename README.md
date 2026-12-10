@@ -17,16 +17,20 @@ Built on [RootEncoder](https://github.com/pedroSG94/RootEncoder) + its
 [RTSP-Server](https://github.com/pedroSG94/RTSP-Server) plugin (Apache 2.0).
 Video: H.264, 1280x720 @ ~2.5 Mb/s. Audio: AAC 128 kb/s stereo.
 
-## Build
+## Install (no Android Studio needed)
 
-Requirements: Android Studio (or the Android SDK + JDK 17), an Android 8.0+ phone.
+1. Go to the repo's **Releases** page and download `webcam-app.apk` from the
+   **latest** release (built automatically by GitHub Actions on every change to `main`).
+2. Open the downloaded file on your phone. Android will ask to allow installs from
+   your browser/files app — allow it once, then tap **Install**.
+3. Open the app, grant camera + microphone permission, and you're live.
+
+Developers can still build it themselves:
 
 ```bash
 ./gradlew assembleDebug        # output: app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/debug/app-debug.apk
 ```
-
-Or open the project in Android Studio and press Run.
 
 On first launch the app asks for camera and microphone permission — grant both.
 The screen shows a live preview and the RTSP URL(s) it serves.
