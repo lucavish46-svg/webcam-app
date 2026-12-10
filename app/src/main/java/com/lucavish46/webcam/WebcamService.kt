@@ -7,10 +7,14 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.hardware.SensorManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.view.OrientationEventListener
+import android.view.Surface
 import android.view.SurfaceView
+import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.input.sources.video.Camera2Source
@@ -27,6 +31,8 @@ class WebcamService : Service(), ConnectChecker {
 
     private val binder = LocalBinder()
     private var stream: RtspServerStream? = null
+    private var orientationListener: OrientationEventListener? = null
+    private var lastRotation = -1
     var statusListener: StatusListener? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -47,10 +53,21 @@ class WebcamService : Service(), ConnectChecker {
         super.onCreate()
         createChannel()
         stream = RtspServerStream(this, PORT, this).apply {
-            getGlInterface().autoHandleOrientation = true
+            getGlInterface().autoHandleOrientation = false
             prepareVideo(VIDEO_WIDTH, VIDEO_HEIGHT, VIDEO_BITRATE, rotation = 0)
             prepareAudio(AUDIO_SAMPLE_RATE, true, AUDIO_BITRATE)
         }
+        applyRotation(currentDisplayRotation())
+        orientationListener =
+            object : OrientationEventListener(this, SensorManager.SENSOR_DELAY_NORMAL) {
+                override fun onOrientationChanged(degrees: Int) {
+                    if (degrees == ORIENTATION_UNKNOWN) return
+                    val rotation = ((degrees + 45) / 90 % 4) * 90
+                    if (rotation == lastRotation) return
+                    lastRotation = rotation
+                    applyRotation(rotation)
+                }
+            }.also { it.enable() }
     }
 
     val isStreaming: Boolean get() = stream?.isStreaming == true
@@ -99,6 +116,8 @@ class WebcamService : Service(), ConnectChecker {
 
     override fun onDestroy() {
         super.onDestroy()
+        orientationListener?.disable()
+        orientationListener = null
         isRunning = false
         stream?.let {
             if (it.isStreaming) it.stopStream()
@@ -106,6 +125,20 @@ class WebcamService : Service(), ConnectChecker {
         }
         stream = null
     }
+
+    private fun applyRotation(rotation: Int) {
+        val gl = stream?.getGlInterface() ?: return
+        gl.setCameraOrientation(if (rotation == 0) 270 else rotation - 90)
+        gl.setIsPortrait(rotation == 0 || rotation == 180)
+    }
+
+    private fun currentDisplayRotation(): Int =
+        when (getSystemService(WindowManager::class.java).defaultDisplay.rotation) {
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> 0
+        }
 
     override fun onConnectionStarted(url: String) {
         updateStatus("Waiting for a client…")

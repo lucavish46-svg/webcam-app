@@ -68,8 +68,15 @@ phone charges over the cable during long streams.
 
 ## Tips
 
-- **Low latency in OBS**: in the Media Source properties, enable *Use hardware
-  decoding when available* and set *Network buffering* to a low value (e.g. 0–200 ms).
+- **Low latency in OBS** (Media Source properties):
+  - Set *Buffering / Network buffering* to **0 MB**
+  - Enable *Use hardware decoding when available*
+  - In *FFmpeg options* (or "Input options"), add: `-fflags nobuffer -flags low_delay`
+  - For the absolute lowest latency, use the USB mode below — the stream then travels over the cable, not the network.
+- **Rotation**: turn the phone and the picture in OBS follows, even with the phone's
+  auto-rotate switched off. The video frame stays 1280x720; portrait content is shown
+  upright with black bars on the sides, so OBS never needs to reconnect. In OBS you can
+  crop/fit the source however you like.
 - **Background use**: the stream runs in a foreground service (persistent notification),
   so you can switch apps while streaming. Keeping the app on screen is still most reliable,
   since Android may pause cameras in some background situations.
