@@ -55,16 +55,30 @@ The screen shows a live preview and the RTSP URL(s) it serves.
    **Input**: `rtsp://<phone-ip>:8554/` (the exact URL is shown in the app).
 4. Audio arrives in the same source — no separate microphone setup needed.
 
-## Use over USB (no Wi-Fi)
+### Low-latency Wi-Fi (SRT mode)
+
+RTSP buffers network hiccups, so delay can grow over Wi-Fi. **SRT mode** keeps the
+delay flat (~0.2–0.5 s) even on a shaky network:
+
+1. On the PC, find your IP address (`ipconfig` on Windows, `ip addr` on Linux/macOS),
+   e.g. `192.168.1.50`.
+2. In OBS: **Sources → + → Media Source** → uncheck *Local File* → **Input**:
+   `srt://0.0.0.0:9710?mode=listener`
+3. In the app: tap **Mode: SRT (low latency)** → enter the PC's IP → **Start webcam**.
+   The phone dials the PC; OBS picks the stream up automatically.
+4. Allow OBS through the Windows firewall prompt if one appears (UDP port 9710).
+
+## Use over USB (no Wi-Fi, lowest latency)
 
 1. Enable **USB debugging** on the phone (Settings → Developer options) and plug it in.
-2. Run the helper script once, and keep it running while you stream:
+2. Double-click the helper script once (it installs adb itself on first run, no other
+   setup needed) and keep the window open while you stream:
    - Windows: `scripts\connect-usb.bat`
    - macOS/Linux: `./scripts/connect-usb.sh`
 3. In OBS, use **Media Source** with input `rtsp://127.0.0.1:8554/`.
 
-This is also the most reliable option: no Wi-Fi jitter, no dropped frames, and the
-phone charges over the cable during long streams.
+This is the most reliable option: constant ~0.3 s delay, no Wi-Fi jitter, no dropped
+frames, and the phone charges over the cable during long streams.
 
 ## Tips
 

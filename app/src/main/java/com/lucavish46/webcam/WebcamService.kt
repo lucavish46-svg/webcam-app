@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.hardware.SensorManager
@@ -18,10 +19,14 @@ import android.view.WindowManager
 import androidx.core.app.NotificationCompat
 import com.pedro.common.ConnectChecker
 import com.pedro.encoder.input.sources.video.Camera2Source
+import com.pedro.library.base.StreamBase
+import com.pedro.library.srt.SrtStream
 import com.pedro.rtspserver.RtspServerStream
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.Locale
+
+enum class StreamMode { RTSP, SRT }
 
 class WebcamService : Service(), ConnectChecker {
 
@@ -30,10 +35,22 @@ class WebcamService : Service(), ConnectChecker {
     }
 
     private val binder = LocalBinder()
-    private var stream: RtspServerStream? = null
+    private var stream: StreamBase? = null
     private var orientationListener: OrientationEventListener? = null
     private var lastRotation = -1
     var statusListener: StatusListener? = null
+
+    private fun prefs() = getSharedPreferences("webcam", Context.MODE_PRIVATE)
+
+    var mode: StreamMode
+        get() = prefs().getString(KEY_MODE, StreamMode.RTSP.name)
+            ?.let { runCatching { StreamMode.valueOf(it) }.getOrDefault(StreamMode.RTSP) }
+            ?: StreamMode.RTSP
+        private set(value) = prefs().edit().putString(KEY_MODE, value.name).apply()
+
+    var srtHost: String
+        get() = prefs().getString(KEY_SRT_HOST, "") ?: ""
+        private set(value) = prefs().edit().putString(KEY_SRT_HOST, value).apply()
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -52,11 +69,7 @@ class WebcamService : Service(), ConnectChecker {
     override fun onCreate() {
         super.onCreate()
         createChannel()
-        stream = RtspServerStream(this, PORT, this).apply {
-            getGlInterface().autoHandleOrientation = false
-            prepareVideo(VIDEO_WIDTH, VIDEO_HEIGHT, VIDEO_BITRATE, rotation = 0)
-            prepareAudio(AUDIO_SAMPLE_RATE, true, AUDIO_BITRATE)
-        }
+        buildStream()
         applyRotation(currentDisplayRotation())
         orientationListener =
             object : OrientationEventListener(this, SensorManager.SENSOR_DELAY_NORMAL) {
@@ -70,25 +83,41 @@ class WebcamService : Service(), ConnectChecker {
             }.also { it.enable() }
     }
 
+    private fun buildStream() {
+        stream?.release()
+        stream = when (mode) {
+            StreamMode.RTSP -> RtspServerStream(this, PORT, this)
+            StreamMode.SRT -> SrtStream(this, this)
+        }.apply {
+            getGlInterface().autoHandleOrientation = false
+            prepareVideo(VIDEO_WIDTH, VIDEO_HEIGHT, VIDEO_BITRATE, rotation = 0)
+            prepareAudio(AUDIO_SAMPLE_RATE, true, AUDIO_BITRATE)
+        }
+        if (mode == StreamMode.SRT) {
+            (stream as SrtStream).getStreamClient().setLatency(SRT_LATENCY_MS)
+        }
+        applyRotation(lastRotation)
+    }
+
+    fun switchMode(newMode: StreamMode, host: String): Boolean {
+        if (isRunning) return false
+        mode = newMode
+        if (host.isNotEmpty()) srtHost = host
+        buildStream()
+        return true
+    }
+
     val isStreaming: Boolean get() = stream?.isStreaming == true
 
-    fun startStream() {
-        val s = stream ?: return
-        startForegroundCompat()
-        isRunning = true
-        s.startStream()
-    }
-
-    fun stopStream() {
-        stream?.stopStream()
-        isRunning = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
-        updateStatus("Stopped")
-    }
-
-    fun rtspUrls(): List<String> {
-        val urls = localIps().map { "rtsp://$it:$PORT/" }
-        return urls + "rtsp://127.0.0.1:$PORT/  (USB)"
+    fun displayUrls(): List<String> = when (mode) {
+        StreamMode.RTSP -> {
+            val urls = localIps().map { "rtsp://$it:$PORT/" }
+            urls + "rtsp://127.0.0.1:$PORT/  (USB)"
+        }
+        StreamMode.SRT -> listOf(
+            "OBS input: srt://0.0.0.0:$SRT_PORT?mode=listener",
+            "Phone dials PC: $srtHost:$SRT_PORT"
+        )
     }
 
     fun startPreview(surfaceView: SurfaceView) {
@@ -112,6 +141,23 @@ class WebcamService : Service(), ConnectChecker {
     fun switchCamera() {
         val source = stream?.videoSource
         if (source is Camera2Source) source.switchCamera()
+    }
+
+    fun startStream() {
+        val s = stream ?: return
+        startForegroundCompat()
+        isRunning = true
+        when (mode) {
+            StreamMode.RTSP -> s.startStream("")
+            StreamMode.SRT -> s.startStream("srt://$srtHost:$SRT_PORT")
+        }
+    }
+
+    fun stopStream() {
+        stream?.stopStream()
+        isRunning = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        updateStatus("Stopped")
     }
 
     override fun onDestroy() {
@@ -139,33 +185,6 @@ class WebcamService : Service(), ConnectChecker {
             Surface.ROTATION_270 -> 90
             else -> 0
         }
-
-    override fun onConnectionStarted(url: String) {
-        updateStatus("Waiting for a client…")
-    }
-
-    override fun onConnectionSuccess() {
-        updateStatus("Streaming")
-    }
-
-    override fun onConnectionFailed(reason: String) {
-        updateStatus("Failed: $reason")
-    }
-
-    override fun onNewBitrate(bitrate: Long) {
-        updateStatus(String.format(Locale.US, "Streaming — %.1f Mb/s", bitrate / 1_000_000f))
-    }
-
-    override fun onDisconnect() {
-        updateStatus("Client left — still waiting on rtsp://" + (localIps().firstOrNull() ?: "") + ":$PORT/")
-    }
-
-    override fun onAuthError() {
-        updateStatus("Authentication error")
-    }
-
-    override fun onAuthSuccess() {
-    }
 
     private fun localIps(): List<String> {
         val result = mutableListOf<String>()
@@ -206,11 +225,17 @@ class WebcamService : Service(), ConnectChecker {
         val pendingIntent = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
         )
-        val ip = localIps().firstOrNull()
+        val text = when (mode) {
+            StreamMode.RTSP -> {
+                val ip = localIps().firstOrNull()
+                if (ip != null) "rtsp://$ip:$PORT/" else "rtsp://127.0.0.1:$PORT/ (USB)"
+            }
+            StreamMode.SRT -> "Streaming to $srtHost:$SRT_PORT"
+        }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.camera_in_use))
-            .setContentText(if (ip != null) "rtsp://$ip:$PORT/" else "rtsp://127.0.0.1:$PORT/ (USB)")
+            .setContentText(text)
             .setOngoing(true)
             .setContentIntent(pendingIntent)
             .build()
@@ -227,8 +252,12 @@ class WebcamService : Service(), ConnectChecker {
 
     companion object {
         const val PORT = 8554
+        const val SRT_PORT = 9710
         const val ACTION_START_STREAM = "com.lucavish46.webcam.START_STREAM"
         const val ACTION_STOP_STREAM = "com.lucavish46.webcam.STOP_STREAM"
+        private const val KEY_MODE = "mode"
+        private const val KEY_SRT_HOST = "srt_host"
+        private const val SRT_LATENCY_MS = 120
 
         @Volatile
         var isRunning = false

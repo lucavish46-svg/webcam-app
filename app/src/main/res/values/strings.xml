@@ -12,4 +12,9 @@
     <string name="tile_label">Webcam</string>
     <string name="tile_active">Streaming</string>
     <string name="tile_idle">Tap to start</string>
+    <string name="btn_mode_rtsp">Mode: Wi-Fi (RTSP)</string>
+    <string name="btn_mode_srt">Mode: SRT (low latency)</string>
+    <string name="srt_dialog_title">SRT mode — PC IP address</string>
+    <string name="srt_dialog_message">Enter your PC\'s IP address (find it on the PC with ipconfig). In OBS, add a Media Source with input:\nsrt://0.0.0.0:9710?mode=listener</string>
+    <string name="srt_host_hint">e.g. 192.168.1.50</string>
 </resources>

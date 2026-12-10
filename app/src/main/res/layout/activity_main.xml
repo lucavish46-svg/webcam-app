@@ -50,6 +50,13 @@
             android:text="@string/btn_start" />
 
         <Button
+            android:id="@+id/btn_mode"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_mode_rtsp" />
+
+        <Button
             android:id="@+id/btn_switch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
