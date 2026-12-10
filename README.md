@@ -19,6 +19,8 @@ Video: H.264, 1280x720 @ ~2.5 Mb/s. Audio: AAC 128 kb/s stereo.
 
 ## Install (no Android Studio needed)
 
+Works on Android 7.1 (Nougat) and newer — one APK covers all supported versions.
+
 1. Go to the repo's **Releases** page and download `webcam-app.apk` from the
    **latest** release (built automatically by GitHub Actions on every change to `main`).
 2. Open the downloaded file on your phone. Android will ask to allow installs from
