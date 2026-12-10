@@ -9,4 +9,7 @@
     <string name="grant_permissions">Grant permissions</string>
     <string name="no_network">No Wi-Fi or network found — connect to the same network as your PC, or use the USB mode (see README).</string>
     <string name="camera_in_use">Webcam camera in use</string>
+    <string name="tile_label">Webcam</string>
+    <string name="tile_active">Streaming</string>
+    <string name="tile_idle">Tap to start</string>
 </resources>
