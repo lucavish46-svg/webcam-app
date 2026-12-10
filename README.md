@@ -1,0 +1,76 @@
+# webcam-app
+
+Turns an Android phone into a wireless **or USB-tethered** webcam + microphone for your PC.
+The app runs a small RTSP server on the phone; any software that accepts an RTSP source
+(OBS Studio, VLC, ffmpeg, …) connects to it directly. No accounts, no cloud, everything
+stays on your local network or USB cable.
+
+## How it works
+
+```
+Phone [camera + mic] --H.264/AAC over RTSP--> PC (OBS, VLC, …)
+        Wi-Fi:  rtsp://<phone-ip>:8554/
+        USB:    rtsp://127.0.0.1:8554/  (via adb port forward)
+```
+
+Built on [RootEncoder](https://github.com/pedroSG94/RootEncoder) + its
+[RTSP-Server](https://github.com/pedroSG94/RTSP-Server) plugin (Apache 2.0).
+Video: H.264, 1280x720 @ ~2.5 Mb/s. Audio: AAC 128 kb/s stereo.
+
+## Build
+
+Requirements: Android Studio (or the Android SDK + JDK 17), an Android 8.0+ phone.
+
+```bash
+./gradlew assembleDebug        # output: app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open the project in Android Studio and press Run.
+
+On first launch the app asks for camera and microphone permission — grant both.
+The screen shows a live preview and the RTSP URL(s) it serves.
+
+## Use over Wi-Fi (no cable)
+
+1. Put the phone and the PC on the same Wi-Fi network.
+2. Open the app and tap **Start webcam**.
+3. In OBS: **Sources → + → Media Source** → uncheck *Local File* →
+   **Input**: `rtsp://<phone-ip>:8554/` (the exact URL is shown in the app).
+4. Audio arrives in the same source — no separate microphone setup needed.
+
+## Use over USB (no Wi-Fi)
+
+1. Enable **USB debugging** on the phone (Settings → Developer options) and plug it in.
+2. Run the helper script once, and keep it running while you stream:
+   - Windows: `scripts\connect-usb.bat`
+   - macOS/Linux: `./scripts/connect-usb.sh`
+3. In OBS, use **Media Source** with input `rtsp://127.0.0.1:8554/`.
+
+This is also the most reliable option: no Wi-Fi jitter, no dropped frames, and the
+phone charges over the cable during long streams.
+
+## Tips
+
+- **Low latency in OBS**: in the Media Source properties, enable *Use hardware
+  decoding when available* and set *Network buffering* to a low value (e.g. 0–200 ms).
+- **Background use**: the stream runs in a foreground service (persistent notification),
+  so you can switch apps while streaming. Keeping the app on screen is still most reliable,
+  since Android may pause cameras in some background situations.
+- **Better quality**: edit `VIDEO_WIDTH/HEIGHT/BITRATE` in
+  `app/src/main/java/com/lucavish46/webcam/WebcamService.kt` (e.g. 1920x1080 @ 4 Mb/s).
+
+## Security note
+
+The RTSP server has no authentication, so **anyone on the same network can watch the
+stream** while it is running. Use it on a network you trust (home Wi-Fi, USB) and stop
+the stream when you are done.
+
+## Project layout
+
+```
+app/src/main/java/com/lucavish46/webcam/
+  MainActivity.kt   preview, permissions, start/stop UI
+  WebcamService.kt  foreground service owning the RTSP server (RootEncoder)
+scripts/            adb USB-forward helpers
+```

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Webcam</string>
+    <string name="status_idle">Stopped</string>
+    <string name="btn_start">Start webcam</string>
+    <string name="btn_stop">Stop webcam</string>
+    <string name="btn_switch">Switch camera</string>
+    <string name="permissions_needed">Camera and microphone permission are required to use this app as a webcam.</string>
+    <string name="grant_permissions">Grant permissions</string>
+    <string name="no_network">No Wi-Fi or network found — connect to the same network as your PC, or use the USB mode (see README).</string>
+    <string name="camera_in_use">Webcam camera in use</string>
+</resources>
