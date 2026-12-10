@@ -36,8 +36,8 @@ android {
 }
 
 dependencies {
-    implementation("com.github.pedroSG94.RootEncoder:library:2.8.1")
-    implementation("com.github.pedroSG94:RTSP-Server:1.4.3")
+    implementation("com.github.pedroSG94.RootEncoder:library:2.6.1")
+    implementation("com.github.pedroSG94:RTSP-Server:1.3.6")
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
