@@ -5,6 +5,8 @@ The app runs a small RTSP server on the phone; any software that accepts an RTSP
 (OBS Studio, VLC, ffmpeg, …) connects to it directly. No accounts, no cloud, everything
 stays on your local network or USB cable.
 
+**⬇ [Download webcam-app.apk (latest)](https://github.com/lucavish46-svg/webcam-app/releases/download/latest/webcam-app.apk)** · [All releases](https://github.com/lucavish46-svg/webcam-app/releases)
+
 ## How it works
 
 ```
