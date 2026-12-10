@@ -127,6 +127,13 @@ class WebcamService : Service(), ConnectChecker {
         updateStatus("Client left — still waiting on rtsp://" + (localIps().firstOrNull() ?: "") + ":$PORT/")
     }
 
+    override fun onAuthError() {
+        updateStatus("Authentication error")
+    }
+
+    override fun onAuthSuccess() {
+    }
+
     private fun localIps(): List<String> {
         val result = mutableListOf<String>()
         try {
