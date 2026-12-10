@@ -172,6 +172,37 @@ class WebcamService : Service(), ConnectChecker {
         stream = null
     }
 
+    override fun onConnectionStarted(url: String) {
+        updateStatus("Waiting for a client…")
+    }
+
+    override fun onConnectionSuccess() {
+        updateStatus("Streaming")
+    }
+
+    override fun onConnectionFailed(reason: String) {
+        updateStatus("Failed: $reason")
+    }
+
+    override fun onNewBitrate(bitrate: Long) {
+        updateStatus(String.format(Locale.US, "Streaming — %.1f Mb/s", bitrate / 1_000_000f))
+    }
+
+    override fun onDisconnect() {
+        val waiting = when (mode) {
+            StreamMode.RTSP -> "rtsp://" + (localIps().firstOrNull() ?: "") + ":$PORT/"
+            StreamMode.SRT -> "srt://$srtHost:$SRT_PORT"
+        }
+        updateStatus("Client left — still waiting on $waiting/")
+    }
+
+    override fun onAuthError() {
+        updateStatus("Authentication error")
+    }
+
+    override fun onAuthSuccess() {
+    }
+
     private fun applyRotation(rotation: Int) {
         val gl = stream?.getGlInterface() ?: return
         gl.setCameraOrientation(rotation)
