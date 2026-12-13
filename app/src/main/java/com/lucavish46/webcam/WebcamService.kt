@@ -90,7 +90,7 @@ class WebcamService : Service(), ConnectChecker {
             StreamMode.SRT -> SrtStream(this, this)
         }.apply {
             getGlInterface().autoHandleOrientation = false
-            prepareVideo(VIDEO_WIDTH, VIDEO_HEIGHT, VIDEO_BITRATE, rotation = 0)
+            prepareVideo(VIDEO_WIDTH, VIDEO_HEIGHT, VIDEO_BITRATE, fps = 30, iFrameInterval = 1, rotation = 0)
             prepareAudio(AUDIO_SAMPLE_RATE, true, AUDIO_BITRATE)
         }
         if (mode == StreamMode.SRT) {
